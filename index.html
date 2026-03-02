@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Kuwait Emergency Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&family=IBM+Plex+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  :root{--red:#FF2D2D;--orange:#FF8C00;--green:#00C853;--bg:#0A0A0A;--surface:#141414;--border:#2A2A2A;--text:#F0F0F0;--muted:#888}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:'IBM Plex Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding-bottom:40px}
+  .header{background:var(--red);padding:14px 16px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:100}
+  .pulse{width:12px;height:12px;background:white;border-radius:50%;animation:pulse 1.2s ease-in-out infinite;flex-shrink:0}
+  .header h1{font-family:monospace;font-size:14px;font-weight:700;letter-spacing:.05em;color:white}
+  .header p{font-size:10px;color:rgba(255,255,255,.8);margin-top:1px}
+  .family-banner{background:linear-gradient(135deg,#0a0a2e 0%,#1a0a3e 50%,#0a1a2e 100%);border-bottom:1px solid #2A1A5A;padding:18px 20px;text-align:center;position:relative;overflow:hidden}
+  .family-banner::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(130,80,255,.15) 0%,transparent 70%);pointer-events:none}
+  .fam-emoji{font-size:20px;margin-bottom:8px}
+  .fam-title{font-size:20px;font-weight:700;color:white;line-height:1.3;margin-bottom:6px}
+  .fam-sub{font-size:14px;color:#B8A0E8;font-style:italic}
+  .refresh-bar{background:#0D1A0D;border-bottom:1px solid #1A3A1A;padding:10px 16px;display:flex;align-items:center;justify-content:space-between}
+  .rdot{width:8px;height:8px;background:var(--green);border-radius:50%;animation:pulse 2s ease-in-out infinite}
+  .rtext{font-family:monospace;font-size:11px;color:var(--green)}
+  .ring-wrap{position:relative;width:32px;height:32px}
+  .ring-wrap svg{transform:rotate(-90deg)}
+  .ring-bg{fill:none;stroke:#1A3A1A;stroke-width:3}
+  .ring-fill{fill:none;stroke:var(--green);stroke-width:3;stroke-linecap:round;transition:stroke-dashoffset 1s linear}
+  .ring-num{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-family:monospace;font-size:9px;font-weight:700;color:var(--green)}
+  .rbtn{background:none;border:1px solid #1A3A1A;color:var(--green);font-family:monospace;font-size:10px;padding:5px 10px;border-radius:4px;cursor:pointer}
+  .rbtn:disabled{opacity:.4;cursor:default}
+  .alert-banner{background:#1A0A00;border-left:4px solid var(--orange);padding:12px 16px}
+  .alert-banner p{font-family:monospace;font-size:11px;color:var(--orange);line-height:1.6}
+  .alert-banner strong{color:#FFB347}
+  .section{padding:16px 16px 6px}
+  .slabel{font-family:monospace;font-size:10px;font-weight:700;letter-spacing:.12em;color:var(--muted);text-transform:uppercase;margin-bottom:10px;border-bottom:1px solid var(--border);padding-bottom:6px;display:flex;align-items:center;justify-content:space-between}
+  .live-badge{font-size:9px;background:var(--red);color:white;padding:2px 6px;border-radius:3px;animation:pulse 1.5s ease-in-out infinite}
+  .sgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+  .si{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:12px}
+  .si.danger{border-color:var(--red)}.si.warning{border-color:var(--orange)}.si.ok{border-color:var(--green)}
+  .si-icon{font-size:18px;margin-bottom:4px}
+  .si-name{font-family:monospace;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+  .si-val{font-size:13px;font-weight:600;margin-top:3px}
+  .danger .si-val{color:var(--red)}.warning .si-val{color:var(--orange)}.ok .si-val{color:var(--green)}
+  .spin-wrap{display:flex;align-items:center;gap:10px;padding:20px 0;font-family:monospace;font-size:12px;color:var(--muted)}
+  .spinner{width:16px;height:16px;border:2px solid var(--border);border-top-color:var(--green);border-radius:50%;animation:spin .8s linear infinite;flex-shrink:0}
+  .ni{background:var(--surface);border:1px solid var(--border);border-radius:7px;padding:12px 14px;margin-bottom:8px;animation:fadeIn .4s ease}
+  .ni.red{border-color:var(--red)}.ni.orange{border-color:var(--orange)}.ni.green{border-color:var(--green)}
+  .ni-src{font-family:monospace;font-size:9px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:4px;color:var(--muted)}
+  .ni.red .ni-src{color:var(--red)}.ni.orange .ni-src{color:var(--orange)}.ni.green .ni-src{color:var(--green)}
+  .ni-title{font-size:13px;font-weight:600;line-height:1.4;margin-bottom:4px}
+  .ni-desc{font-size:12px;line-height:1.5;color:#bbb;margin-top:3px}
+  .ni-link{display:inline-block;margin-top:6px;font-family:monospace;font-size:10px;color:var(--orange);text-decoration:none}
+  .last-upd{font-family:monospace;font-size:10px;color:var(--muted);text-align:right;margin-top:4px}
+  .cc{background:var(--surface);border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:10px}
+  .ch{padding:10px 14px 6px;display:flex;align-items:center;gap:10px}
+  .flag{font-size:20px}
+  .ct{font-size:13px;font-weight:600}
+  .cst{font-size:10px;font-family:monospace;color:var(--muted);margin-top:1px}
+  .cn{padding:0 10px 10px}
+  .cr{display:flex;align-items:center;justify-content:space-between;padding:7px 4px;border-bottom:1px solid var(--border);gap:8px}
+  .cr:last-child{border-bottom:none}
+  .nl{font-size:11px;color:var(--muted);flex-shrink:0}
+  .cb{display:inline-flex;align-items:center;gap:5px;padding:6px 10px;border-radius:5px;text-decoration:none;font-family:monospace;font-size:11px;font-weight:600;white-space:nowrap}
+  .cb.r{background:var(--red);color:white}.cb.o{background:var(--orange);color:white}.cb.g{background:var(--green);color:#000}.cb.p{background:#7B00FF;color:white}
+  .lg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+  .lc{background:var(--surface);border:1px solid var(--border);border-radius:7px;padding:11px;text-decoration:none;display:block}
+  .li{font-size:16px;margin-bottom:4px}
+  .ln{font-size:12px;font-weight:600;color:var(--text)}
+  .ld{font-size:10px;color:var(--muted);margin-top:1px}
+  .locc{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px;margin-bottom:10px}
+  .locc h3{font-family:monospace;font-size:12px;font-weight:600;margin-bottom:6px}
+  .locc p{font-size:12px;color:var(--muted);line-height:1.5;margin-bottom:12px}
+  .loc-out{font-family:monospace;font-size:11px;color:var(--green);background:#001a00;border:1px solid #003300;border-radius:5px;padding:10px 12px;margin-bottom:10px;display:none;white-space:pre-wrap;word-break:break-all}
+  .br{display:flex;gap:8px;flex-wrap:wrap}
+  .btn{flex:1;min-width:100px;padding:9px 10px;border-radius:6px;border:none;font-family:monospace;font-size:11px;font-weight:600;cursor:pointer;text-align:center;display:inline-block;text-decoration:none}
+  .btn.r{background:var(--red);color:white}
+  .btn.go{background:#1E3A1E;color:var(--green);border:1px solid #2A5A2A}
+  .checklist{list-style:none}
+  .checklist li{display:flex;align-items:flex-start;gap:10px;padding:10px 14px;background:var(--surface);border:1px solid var(--border);border-radius:7px;margin-bottom:6px;cursor:pointer}
+  .checklist li.done{border-color:var(--green);opacity:.55}
+  .chkbox{width:18px;height:18px;border:2px solid var(--border);border-radius:4px;flex-shrink:0;margin-top:1px;display:flex;align-items:center;justify-content:center;font-size:11px}
+  .checklist li.done .chkbox{background:var(--green);border-color:var(--green);color:white}
+  .chkt{font-size:13px;line-height:1.45}
+  .chks{font-family:monospace;font-size:10px;color:var(--muted);display:block;margin-top:2px}
+  .checklist li.done .chkt{color:var(--muted);text-decoration:line-through}
+  .share-card{background:linear-gradient(135deg,#0D1A0D,#1A2A0D);border:1px solid #2A5A1A;border-radius:8px;padding:14px;margin-bottom:10px;text-align:center}
+  .share-card h3{font-family:monospace;font-size:12px;color:var(--green);margin-bottom:6px}
+  .share-card p{font-size:11px;color:var(--muted);margin-bottom:12px;line-height:1.5}
+  .share-url{font-family:monospace;font-size:11px;color:var(--green);background:#001a00;border:1px solid #003300;border-radius:5px;padding:8px 12px;margin-bottom:10px;word-break:break-all}
+  .footer{text-align:center;font-family:monospace;font-size:10px;color:var(--muted);padding:20px 16px 0;line-height:1.8}
+  @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.7)}}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1}}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="pulse"></div>
+  <div>
+    <h1>⚠ EMERGENCY DASHBOARD</h1>
+    <p id="clock">Kuwait City · Loading...</p>
+  </div>
+</div>
+
+<div class="family-banner">
+  <div class="fam-emoji">💛 🏠 💛</div>
+  <div class="fam-title">Neil &amp; Amber: We are waiting for you!</div>
+  <div class="fam-sub">Eagerly Waiting 💛</div>
+</div>
+
+<div class="refresh-bar">
+  <div style="display:flex;align-items:center;gap:8px">
+    <div class="rdot"></div>
+    <span class="rtext">Next update in <span id="clabel">5:00</span></span>
+  </div>
+  <div style="display:flex;align-items:center;gap:8px">
+    <div class="ring-wrap">
+      <svg width="32" height="32" viewBox="0 0 32 32">
+        <circle class="ring-bg" cx="16" cy="16" r="13"/>
+        <circle class="ring-fill" id="ring" cx="16" cy="16" r="13" stroke-dasharray="81.68" stroke-dashoffset="0"/>
+      </svg>
+      <div class="ring-num" id="rnum">5:00</div>
+    </div>
+    <button class="rbtn" id="rbtn" onclick="doRefresh()">↻ Now</button>
+  </div>
+</div>
+
+<div class="alert-banner">
+  <p><strong>SHELTER IN PLACE.</strong> Kuwait airspace is closed. US, Canadian &amp; Indian embassies advise all citizens to remain indoors. <strong>Iranian strikes have hit Kuwait airport and military bases.</strong></p>
+</div>
+
+<div class="section">
+  <div class="slabel">Current Status</div>
+  <div class="sgrid">
+    <div class="si danger"><div class="si-icon">✈️</div><div class="si-name">Airspace</div><div class="si-val">CLOSED</div></div>
+    <div class="si danger"><div class="si-icon">🚨</div><div class="si-name">Threat Level</div><div class="si-val">CRITICAL</div></div>
+    <div class="si warning"><div class="si-icon">🏨</div><div class="si-name">Hotel Areas</div><div class="si-val">SHELTER</div></div>
+    <div class="si ok"><div class="si-icon">🛡️</div><div class="si-name">Action</div><div class="si-val">STAY PUT</div></div>
+  </div>
+</div>
+
+<div class="section">
+  <div class="slabel">Live News <span class="live-badge">● LIVE</span></div>
+  <div id="news-container"><div class="spin-wrap"><div class="spinner"></div>Fetching live headlines...</div></div>
+  <div class="last-upd" id="last-upd"></div>
+</div>
+
+<div class="section">
+  <div class="slabel">Emergency Contacts</div>
+  <div class="cc"><div class="ch"><div class="flag">🇨🇦</div><div><div class="ct">Canadian Embassy — Kuwait</div><div class="cst">For Canadian citizen</div></div></div><div class="cn"><div class="cr"><span class="nl">Embassy Kuwait (24/7)</span><a href="tel:+96522563025" class="cb r">📞 +965 2256-3025</a></div><div class="cr"><span class="nl">Ottawa Emergency (24/7)</span><a href="tel:+16139968885" class="cb r">📞 +1-613-996-8885</a></div></div></div>
+  <div class="cc"><div class="ch"><div class="flag">🇺🇸</div><div><div class="ct">US Embassy — Kuwait</div><div class="cst">For US citizen children</div></div></div><div class="cn"><div class="cr"><span class="nl">Life/Death Emergency</span><a href="tel:+96522591001" class="cb r">📞 +965-2259-1001</a></div><div class="cr"><span class="nl">From USA (toll-free)</span><a href="tel:18884074747" class="cb o">📞 1-888-407-4747</a></div></div></div>
+  <div class="cc"><div class="ch"><div class="flag">🇮🇳</div><div><div class="ct">Indian Embassy — Kuwait</div><div class="cst">For Indian citizen</div></div></div><div class="cn"><div class="cr"><span class="nl">Embassy Kuwait</span><a href="tel:+96522536604" class="cb g">📞 +965 2253-6604</a></div></div></div>
+  <div class="cc"><div class="ch"><div class="flag">🆘</div><div><div class="ct">Kuwait Local Emergency</div><div class="cst">Police · Ambulance · Fire</div></div></div><div class="cn"><div class="cr"><span class="nl">All emergencies</span><a href="tel:112" class="cb p">📞 112</a></div></div></div>
+</div>
+
+<div class="section">
+  <div class="slabel">Register — Critical Step</div>
+  <div class="lg">
+    <a class="lc" href="https://travel.gc.ca/travelling/registration" target="_blank"><div class="li">🇨🇦</div><div class="ln">Canada ROCA</div><div class="ld">Register as Canadian abroad</div></a>
+    <a class="lc" href="https://step.state.gov" target="_blank"><div class="li">🇺🇸</div><div class="ln">US STEP</div><div class="ld">Smart Traveler Enrollment</div></a>
+    <a class="lc" href="https://kw.usembassy.gov/category/alert/" target="_blank"><div class="li">📡</div><div class="ln">US Embassy Alerts</div><div class="ld">Live Kuwait updates</div></a>
+    <a class="lc" href="https://travel.gc.ca/destinations/kuwait" target="_blank"><div class="li">🍁</div><div class="ln">Canada Advisory</div><div class="ld">Latest Kuwait guidance</div></a>
+  </div>
+</div>
+
+<div class="section">
+  <div class="slabel">📤 Share This Dashboard</div>
+  <div class="share-card">
+    <h3>🔗 Share with anyone who needs this</h3>
+    <p>Anyone stuck in Kuwait or worried family members can use this dashboard. Tap to copy the link.</p>
+    <div class="share-url" id="share-url">Loading your link...</div>
+    <div class="br">
+      <button class="btn r" onclick="copyLink()">📋 Copy Link</button>
+      <button class="btn go" onclick="shareWhatsAppLink()">💬 Share on WhatsApp</button>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <div class="slabel">Share Your Location</div>
+  <div class="locc">
+    <h3>📍 Send Location to Family</h3>
+    <p>Get GPS coordinates and share via WhatsApp or SMS so family knows exactly where you are.</p>
+    <div class="loc-out" id="loc-out"></div>
+    <div class="br">
+      <button class="btn r" onclick="getLocation()">📍 Get My Location</button>
+      <button class="btn go" id="wa-btn" style="display:none" onclick="shareWA()">💬 WhatsApp</button>
+      <button class="btn go" id="sms-btn" style="display:none" onclick="shareSMS()">📱 SMS</button>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <div class="slabel">Shelter-In-Place Checklist</div>
+  <ul class="checklist" id="cl"></ul>
+</div>
+
+<div class="footer">Live news via Al Jazeera · BBC · Reuters · Auto-refreshes every 5 min · Stay safe 🙏</div>
+
+<script>
+const ITEMS=[["Register with Canadian Embassy (ROCA)","travel.gc.ca/travelling/registration"],["Register US children in STEP Program","step.state.gov"],["Contact Indian Embassy","+965 2253-6604"],["Move to interior room, away from windows","Lower floors preferred, no exterior walls"],["Stock water, food, medications for 72 hours","Hotel minibar + room service + vending machines"],["Charge all phones and power banks to 100%","Keep chargers plugged in at all times"],["Gather all passports in one go-bag","Canadian, Indian, US passports + photo copies"],["Share hotel name + room number with family","Send via WhatsApp or iMessage immediately"],["Locate nearest stairwell and emergency exit","Do not use elevators during alerts"],["Do NOT go outside to investigate sounds/smoke","Follow hotel staff and authority instructions only"]];
+const cl=document.getElementById('cl');
+ITEMS.forEach(([t,s],i)=>{cl.innerHTML+=`<li id="ci${i}" onclick="tc(${i})"><div class="chkbox" id="cb${i}"></div><div class="chkt">${t}<span class="chks">${s}</span></div></li>`;});
+function tc(i){const li=document.getElementById('ci'+i),cb=document.getElementById('cb'+i);li.classList.toggle('done');cb.textContent=li.classList.contains('done')?'✓':'';}
+
+function kwFull(){return new Date().toLocaleString('en-US',{timeZone:'Asia/Kuwait',weekday:'short',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true});}
+function kwTime(){return new Date().toLocaleString('en-US',{timeZone:'Asia/Kuwait',hour:'2-digit',minute:'2-digit',hour12:true});}
+setInterval(()=>document.getElementById('clock').textContent='Kuwait City · '+kwFull(),1000);
+document.getElementById('clock').textContent='Kuwait City · '+kwFull();
+
+// Share link
+const pageUrl = window.location.href;
+document.getElementById('share-url').textContent = pageUrl;
+function copyLink(){navigator.clipboard.writeText(pageUrl).then(()=>{const el=document.getElementById('share-url');el.textContent='✅ Copied!';setTimeout(()=>el.textContent=pageUrl,2000);});}
+function shareWhatsAppLink(){window.open('https://wa.me/?text='+encodeURIComponent('🚨 Kuwait Emergency Dashboard — live news, embassy contacts, GPS sharing:\n'+pageUrl));}
+
+const TOTAL=300,CIRC=81.68;
+let secs=TOTAL,timer=null,busy=false;
+function fmt(s){return Math.floor(s/60)+':'+(s%60+'').padStart(2,'0');}
+function updateRing(s){document.getElementById('ring').style.strokeDashoffset=CIRC*(1-s/TOTAL);document.getElementById('rnum').textContent=fmt(s);document.getElementById('clabel').textContent=fmt(s);}
+function startTimer(){clearInterval(timer);secs=TOTAL;updateRing(secs);timer=setInterval(()=>{secs--;updateRing(secs);if(secs<=0){clearInterval(timer);fetchNews();}},1000);}
+
+function severity(t){
+  const s=(t||'').toLowerCase();
+  if(s.includes('ceasefire')||s.includes('evacuat')||s.includes('open')||s.includes('corridor')) return 'green';
+  if(s.includes('attack')||s.includes('missile')||s.includes('strike')||s.includes('killed')||s.includes('bomb')||s.includes('war')||s.includes('explosion')) return 'red';
+  return 'orange';
+}
+function timeAgo(d){if(!d)return '';const m=(Date.now()-new Date(d))/60000;if(m<2)return 'Just now';if(m<60)return Math.floor(m)+'m ago';if(m<1440)return Math.floor(m/60)+'h ago';return Math.floor(m/1440)+'d ago';}
+
+async function fetchNews(){
+  if(busy)return;busy=true;
+  const btn=document.getElementById('rbtn');btn.disabled=true;btn.textContent='…';
+  document.getElementById('news-container').innerHTML='<div class="spin-wrap"><div class="spinner"></div>Fetching live headlines...</div>';
+  try{
+    const r=await fetch('/api/news');
+    const data=await r.json();
+    if(data.items&&data.items.length>0){
+      let html='';
+      data.items.forEach((item,idx)=>{
+        const sev=idx===0?'red':severity(item.title);
+        const ago=timeAgo(item.pubDate);
+        html+=`<div class="ni ${sev}">
+          <div class="ni-src">${item.source}${ago?' · '+ago:''}</div>
+          <div class="ni-title">${item.title}</div>
+          ${item.description?`<div class="ni-desc">${item.description}</div>`:''}
+          ${item.link?`<a href="${item.link}" target="_blank" class="ni-link">Read full story →</a>`:''}
+        </div>`;
+      });
+      document.getElementById('news-container').innerHTML=html;
+      document.getElementById('last-upd').textContent='↻ Live: '+kwTime()+' Kuwait time · '+data.items.length+' headlines';
+    } else {
+      throw new Error('No items');
+    }
+  }catch(e){
+    document.getElementById('news-container').innerHTML=`<div class="ni orange"><div class="ni-src">⚠ COULD NOT LOAD LIVE NEWS</div><div class="ni-title">Check official sources directly</div><div class="ni-desc">Tap the links below for the latest updates.</div></div>
+    <div class="ni red"><div class="ni-src">US EMBASSY KUWAIT</div><div class="ni-title">Shelter-In-Place Order Active for All Americans</div><a href="https://kw.usembassy.gov/category/alert/" target="_blank" class="ni-link">Read full story →</a></div>
+    <div class="ni orange"><div class="ni-src">GLOBAL AFFAIRS CANADA</div><div class="ni-title">Avoid All Travel to Kuwait — Canadians Shelter In Place</div><a href="https://travel.gc.ca/destinations/kuwait" target="_blank" class="ni-link">Read full story →</a></div>
+    <div class="ni red"><div class="ni-src">AL JAZEERA</div><div class="ni-title">Kuwait Airport Damaged, Airspace Remains Closed</div><a href="https://www.aljazeera.com/tag/kuwait/" target="_blank" class="ni-link">Read full story →</a></div>`;
+    document.getElementById('last-upd').textContent='Live feed unavailable · '+kwTime();
+  }
+  busy=false;btn.disabled=false;btn.textContent='↻ Now';
+  startTimer();
+}
+
+function doRefresh(){clearInterval(timer);fetchNews();}
+
+let coords=null;
+function getLocation(){
+  const out=document.getElementById('loc-out');out.style.display='block';
+  if(!navigator.geolocation){out.textContent='GPS not available. Share hotel name manually.';document.getElementById('wa-btn').style.display='inline-block';return;}
+  out.textContent='⏳ Getting GPS...';
+  navigator.geolocation.getCurrentPosition(pos=>{
+    coords=pos.coords;
+    const la=coords.latitude.toFixed(6),ln=coords.longitude.toFixed(6);
+    out.textContent=`📍 Kuwait City\nLat: ${la}  Lng: ${ln}\nhttps://maps.google.com/?q=${la},${ln}`;
+    document.getElementById('wa-btn').style.display='inline-block';
+    document.getElementById('sms-btn').style.display='inline-block';
+  },()=>{out.textContent='⚠ GPS unavailable. Share hotel name and room number manually.';document.getElementById('wa-btn').style.display='inline-block';});
+}
+function shareWA(){
+  let msg='🚨 I am safe, sheltering in hotel — Kuwait City.';
+  if(coords)msg+=`\n📍 GPS: https://maps.google.com/?q=${coords.latitude.toFixed(6)},${coords.longitude.toFixed(6)}`;
+  msg+='\n\n🇨🇦 Canadian Embassy: +965 2256-3025\n🇺🇸 US Embassy: +965-2259-1001\n🆘 Kuwait Emergency: 112\n\n📊 Live Dashboard: '+pageUrl;
+  window.open('https://wa.me/?text='+encodeURIComponent(msg));
+}
+function shareSMS(){
+  let msg='🚨 Safe in Kuwait hotel.';
+  if(coords)msg+=` GPS: https://maps.google.com/?q=${coords.latitude.toFixed(6)},${coords.longitude.toFixed(6)}`;
+  window.open('sms:?body='+encodeURIComponent(msg));
+}
+
+fetchNews();
+</script>
+</body>
+</html>
